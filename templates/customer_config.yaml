@@ -1,0 +1,69 @@
+# Customer Integration Hub — Configuration Template
+# Copy this file and fill in customer-specific values.
+
+# Customer identity and deployment tier
+customer_id: "acme-corp"          # Unique slug, lowercase with hyphens
+tier: "enterprise"                 # starter | professional | enterprise
+region: "us-east-1"               # AWS region for data residency
+
+# LLM model configuration
+model:
+  provider: "anthropic"            # anthropic | openai | azure-openai | bedrock
+  endpoint: "https://api.anthropic.com/v1"
+  model_id: "claude-sonnet-4-20250514"    # Model identifier
+  api_key_env: "MODEL_API_KEY"    # Env var name holding the API key (never store keys here)
+  max_retries: 3                   # Retry count on transient failures
+  timeout_seconds: 30              # Request timeout
+
+# RAG (Retrieval-Augmented Generation) pipeline
+rag:
+  vector_db: "qdrant"             # qdrant | pinecone | weaviate | pgvector
+  endpoint: "http://localhost:6333"
+  collection: "acme-docs"         # Collection/index name
+  chunk_size: 512                  # Tokens per chunk
+  overlap: 50                      # Token overlap between chunks
+  embedding_model: "text-embedding-3-small"
+  rerank: true                     # Enable cross-encoder reranking
+  top_k: 10                        # Candidates before reranking
+  top_n: 3                         # Final results after reranking
+
+# Safety guardrails
+guardrails:
+  pii_detection: true              # Redact PII from prompts and responses
+  pii_entities:                    # Entity types to detect
+    - PERSON
+    - EMAIL
+    - PHONE_NUMBER
+    - SSN
+    - CREDIT_CARD
+  topic_boundaries:                # Allowed topic scopes
+    - "company-docs"
+    - "product-support"
+    - "internal-policies"
+  max_tokens_per_request: 4096     # Hard cap on output tokens
+  rate_limit_rpm: 60               # Requests per minute per user
+  content_filter: true             # Filter harmful content
+
+# Monitoring and alerting
+monitoring:
+  metrics_endpoint: "http://localhost:9090"  # Prometheus endpoint
+  alert_channels:
+    - type: "slack"
+      webhook_env: "SLACK_WEBHOOK"
+    - type: "email"
+      recipients: ["oncall@acme-corp.com"]
+  latency_threshold_ms: 2000      # Alert if p99 exceeds this
+  error_rate_threshold: 0.05      # Alert if error rate exceeds 5%
+
+# Data ingestion sources
+ingestion:
+  sources:
+    - type: "s3"
+      bucket: "acme-documents"
+      prefix: "knowledge-base/"
+      schedule: "0 2 * * *"       # Nightly at 2 AM UTC
+    - type: "confluence"
+      space_key: "PRODUCT"
+      schedule: "0 */6 * * *"     # Every 6 hours
+  deduplication: true
+  max_document_size_mb: 50
