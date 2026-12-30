@@ -10,6 +10,7 @@ from cli.deploy import deploy
 from cli.health import health
 from cli.onboard import onboard
 from cli.sync import sync
+from cli.validate import validate
 
 console = Console()
 
@@ -30,6 +31,7 @@ cli.add_command(health)
 cli.add_command(sync)
 cli.add_command(deploy)
 cli.add_command(audit)
+cli.add_command(validate)
 
 if __name__ == "__main__":
     cli()
