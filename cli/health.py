@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -156,9 +157,31 @@ def health(ctx: click.Context, customer: str | None, check_all: bool, json_outpu
         console.print(f"[yellow]No customer configs found in {config_dir}/[/yellow]")
         return
 
-    console.print(Panel("[bold]Customer Health Dashboard[/bold]", border_style="blue"))
-
     results = [run_health_checks(cid, cfg) for cid, cfg in customers.items()]
+
+    if json_output:
+        output = {
+            "customers": [
+                {
+                    "customer_id": r.customer_id,
+                    "overall": r.overall,
+                    "checks": r.checks,
+                }
+                for r in results
+            ],
+            "summary": {
+                "total": len(results),
+                "healthy": sum(1 for r in results if r.overall == "healthy"),
+                "degraded": sum(1 for r in results if r.overall == "degraded"),
+                "critical": sum(1 for r in results if r.overall == "critical"),
+            },
+        }
+        click.echo(json.dumps(output, indent=2))
+        if any(r.overall == "critical" for r in results):
+            raise SystemExit(1)
+        return
+
+    console.print(Panel("[bold]Customer Health Dashboard[/bold]", border_style="blue"))
     render_health_table(console, results)
 
     critical = sum(1 for r in results if r.overall == "critical")
@@ -168,3 +191,8 @@ def health(ctx: click.Context, customer: str | None, check_all: bool, json_outpu
     console.print(
         f"[bold]Summary:[/bold] {healthy} healthy, {degraded} degraded, {critical} critical"
     )
+
+    if critical > 0:
+        raise SystemExit(1)
+    elif degraded > 0:
+        raise SystemExit(2)
